@@ -1,0 +1,50 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 1,
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$catalogojogosteste2026$75T6v3sjADECGX9fBqU/VoK2UDPBpjDsrPn+4z5XBK4=",
+      "last_login": null,
+      "is_superuser": true,
+      "username": "admin",
+      "first_name": "",
+      "last_name": "",
+      "email": "",
+      "is_staff": true,
+      "is_active": true,
+      "date_joined": "2026-12-02T00:00:00Z",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "jogos.jogo",
+    "pk": 1,
+    "fields": {
+      "titulo": "Minecraft",
+      "plataforma": "PC",
+      "ano": 2011,
+      "concluido": false
+    }
+  },
+  {
+    "model": "jogos.jogo",
+    "pk": 2,
+    "fields": {
+      "titulo": "God of War",
+      "plataforma": "PlayStation 4",
+      "ano": 2018,
+      "concluido": true
+    }
+  },
+  {
+    "model": "jogos.jogo",
+    "pk": 3,
+    "fields": {
+      "titulo": "Hollow Knight",
+      "plataforma": "PC",
+      "ano": 2017,
+      "concluido": false
+    }
+  }
+]
