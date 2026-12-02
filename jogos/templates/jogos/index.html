@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catálogo de Jogos</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f2f4f7; color: #222; max-width: 800px; margin: 35px auto; padding: 0 16px; }
+        h1 { color: #263b55; margin-bottom: 8px; }
+        section { background: white; padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin: 20px 0; }
+        form { display: flex; gap: 8px; flex-wrap: wrap; }
+        input { padding: 9px; border: 1px solid #bbb; border-radius: 4px; min-width: 0; flex: 1 1 130px; }
+        button { padding: 8px 12px; border: 0; border-radius: 4px; background: #315b86; color: white; cursor: pointer; }
+        button:hover { opacity: .85; }
+        ul { list-style: none; padding: 0; }
+        li { border-bottom: 1px solid #ddd; padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        li span { flex: 1 1 230px; }
+        .concluido { color: #287347; }
+        .excluir { background: #a23b3b; }
+        #mensagem { color: #a23b3b; }
+    </style>
+</head>
+<body>
+    <h1>Catálogo de Jogos</h1>
+    <p>Cadastre seus jogos e acompanhe quais já foram concluídos.</p>
+    <section>
+        <h2>Cadastrar jogo</h2>
+        <form id="formulario" novalidate>
+            <input id="titulo" type="text" placeholder="Título" aria-label="Título">
+            <input id="plataforma" type="text" placeholder="Plataforma" aria-label="Plataforma">
+            <input id="ano" type="number" placeholder="Ano" aria-label="Ano">
+            <button type="submit">Cadastrar</button>
+        </form>
+        <p id="mensagem" role="status"></p>
+    </section>
+    <section>
+        <h2>Jogos cadastrados</h2>
+        <ul id="lista"></ul>
+    </section>
+    <script>
+        const API = '/api/jogos/';
+        const lista = document.getElementById('lista');
+        const formulario = document.getElementById('formulario');
+        const mensagem = document.getElementById('mensagem');
+
+        async function carregarJogos() {
+            try {
+                const resposta = await fetch(API);
+                const dados = await resposta.json();
+                if (!resposta.ok) {
+                    mensagem.textContent = dados.erro;
+                    return;
+                }
+                lista.innerHTML = '';
+                if (dados.jogos.length === 0) {
+                    lista.textContent = 'Nenhum jogo cadastrado.';
+                }
+                for (const jogo of dados.jogos) {
+                    const item = document.createElement('li');
+                    const texto = document.createElement('span');
+                    texto.textContent = jogo.titulo + ' - ' + jogo.plataforma +
+                        ' (' + jogo.ano + ') - ' + (jogo.concluido ? 'Concluído' : 'Pendente');
+                    if (jogo.concluido) texto.className = 'concluido';
+
+                    const botaoAlterar = document.createElement('button');
+                    botaoAlterar.textContent = jogo.concluido ? 'Marcar pendente' : 'Concluir';
+                    botaoAlterar.onclick = () => alterarJogo(jogo);
+
+                    const botaoExcluir = document.createElement('button');
+                    botaoExcluir.textContent = 'Excluir';
+                    botaoExcluir.className = 'excluir';
+                    botaoExcluir.onclick = () => excluirJogo(jogo.id);
+                    item.append(texto, botaoAlterar, botaoExcluir);
+                    lista.appendChild(item);
+                }
+            } catch (erro) {
+                mensagem.textContent = 'Não foi possível carregar os jogos.';
+            }
+        }
+
+        formulario.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            const ano = document.getElementById('ano').value;
+            const novo = {
+                titulo: document.getElementById('titulo').value,
+                plataforma: document.getElementById('plataforma').value,
+                ano: ano === '' ? null : Number(ano)
+            };
+            try {
+                const resposta = await fetch(API, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(novo)
+                });
+                if (resposta.status === 201) {
+                    mensagem.textContent = '';
+                    formulario.reset();
+                    await carregarJogos();
+                } else {
+                    const dados = await resposta.json();
+                    mensagem.textContent = dados.erro;
+                }
+            } catch (erro) {
+                mensagem.textContent = 'Erro ao cadastrar o jogo.';
+            }
+        });
+
+        async function alterarJogo(jogo) {
+            try {
+                const resposta = await fetch(API + jogo.id + '/', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({concluido: !jogo.concluido})
+                });
+                if (!resposta.ok) {
+                    mensagem.textContent = (await resposta.json()).erro;
+                    return;
+                }
+                mensagem.textContent = '';
+                await carregarJogos();
+            } catch (erro) {
+                mensagem.textContent = 'Erro ao alterar o jogo.';
+            }
+        }
+
+        async function excluirJogo(id) {
+            if (!confirm('Excluir este jogo?')) return;
+            try {
+                const resposta = await fetch(API + id + '/', {method: 'DELETE'});
+                if (resposta.status !== 204) {
+                    mensagem.textContent = (await resposta.json()).erro;
+                    return;
+                }
+                mensagem.textContent = '';
+                await carregarJogos();
+            } catch (erro) {
+                mensagem.textContent = 'Erro ao excluir o jogo.';
+            }
+        }
+
+        carregarJogos();
+    </script>
+</body>
+</html>
